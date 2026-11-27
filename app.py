@@ -533,7 +533,7 @@ def build_model_bar_figure(result: dict):
 class UIController:
     def __init__(self):
         st.set_page_config(
-            page_title="DiskGuard — Çoklu Yapay Zeka Destekli SMART Verileri ile SSD/HDD Arıza Riskini Erken Tahmin Eden Sistem",
+            page_title="DiskGuard — Çoklu Yapay Zeka Destekli SSD/HDD Arıza Tahmin Sistemi",
             page_icon="🛡️",
             layout="wide",
             initial_sidebar_state="expanded",
@@ -625,7 +625,7 @@ class UIController:
         st.markdown(
             """
             <div class="hero-banner">
-                <div class="hero-title">🛡️ DiskGuard — Çoklu Yapay Zeka Destekli SMART Verileri ile SSD/HDD Arıza Riskini Erken Tahmin Eden Sistem</div>
+                <div class="hero-title">🛡️ DiskGuard — Çoklu Yapay Zeka Destekli SSD/HDD Arıza Tahmin Sistemi</div>
                 <p class="hero-sub">
                     ATA/SATA depolama birimlerinin 4 çekirdek SMART sensörünü analiz ederek yaklaşan donanım arızalarını
                     <b>Random Forest</b>, <b>Extra Trees</b> ve <b>CatBoost</b> algoritmalarının ortak konsensüsü ile önceden tespit eder.
