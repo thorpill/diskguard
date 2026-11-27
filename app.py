@@ -625,7 +625,7 @@ class UIController:
         st.markdown(
             """
             <div class="hero-banner">
-                <div class="hero-title">🛡️ DiskGuard — Çoklu Yapay Destekli Zeka SMART Verileri ile SSD/HDD Arıza Riskini Erken Tahmin Eden Sistem</div>
+                <div class="hero-title">🛡️ DiskGuard — Çoklu Yapay Zeka Destekli SMART Verileri ile SSD/HDD Arıza Riskini Erken Tahmin Eden Sistem</div>
                 <p class="hero-sub">
                     ATA/SATA depolama birimlerinin 4 çekirdek SMART sensörünü analiz ederek yaklaşan donanım arızalarını
                     <b>Random Forest</b>, <b>Extra Trees</b> ve <b>CatBoost</b> algoritmalarının ortak konsensüsü ile önceden tespit eder.
