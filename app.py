@@ -16,6 +16,11 @@ from catboost import CatBoostClassifier
 # ==============================================================================
 # SABİTLER VE ŞEMA TANIMLARI
 # ==============================================================================
+PROJECT_TITLE = (
+    "DiskGuard — SMART Verileri ile SSD/HDD Arıza Riskini Erken Tahmin Eden "
+    "Çoklu Yapay Zeka Sistemi"
+)
+
 FEATURE_COLS = [
     "smart_5_reallocated_sectors",
     "smart_9_power_on_hours",
@@ -279,21 +284,22 @@ def inject_custom_css():
         }
         .hero-banner {
             background: linear-gradient(135deg, #0F172A 0%, #1B365D 55%, #0F766E 100%);
-            padding: 1.5rem 1.8rem;
+            padding: 1.45rem 1.75rem;
             border-radius: 16px;
             color: #FFFFFF;
             margin-bottom: 1.25rem;
             box-shadow: 0 10px 26px rgba(15, 23, 42, 0.14);
         }
         .hero-title {
-            font-size: 1.75rem;
+            font-size: 1.48rem;
             font-weight: 800;
-            letter-spacing: -0.02em;
-            margin: 0 0 0.35rem 0;
+            line-height: 1.3;
+            letter-spacing: -0.015em;
+            margin: 0 0 0.45rem 0;
             color: #FFFFFF;
         }
         .hero-sub {
-            font-size: 0.96rem;
+            font-size: 0.94rem;
             color: #CBD5E1;
             margin: 0;
             line-height: 1.45;
@@ -533,7 +539,7 @@ def build_model_bar_figure(result: dict):
 class UIController:
     def __init__(self):
         st.set_page_config(
-            page_title="DiskGuard — SMART Verileri ile SSD/HDD Arıza Riskini Erken Tahmin Eden Çoklu Yapay Zeka Sistemi",
+            page_title=PROJECT_TITLE,
             page_icon="🛡️",
             layout="wide",
             initial_sidebar_state="expanded",
@@ -623,9 +629,9 @@ class UIController:
 
     def _render_hero(self):
         st.markdown(
-            """
+            f"""
             <div class="hero-banner">
-                <div class="hero-title">🛡️ DiskGuard — SMART Verileri ile SSD/HDD Arıza Riskini Erken Tahmin Eden Çoklu Yapay Zeka Sistemi</div>
+                <div class="hero-title">🛡️ {PROJECT_TITLE}</div>
                 <p class="hero-sub">
                     ATA/SATA depolama birimlerinin 4 çekirdek SMART sensörünü analiz ederek yaklaşan donanım arızalarını
                     <b>Random Forest</b>, <b>Extra Trees</b> ve <b>CatBoost</b> algoritmalarının ortak konsensüsü ile önceden tespit eder.
