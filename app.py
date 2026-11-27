@@ -164,7 +164,6 @@ class CloudMockCollector(IDataCollector):
                 "smart_197_pending_sectors": random.randint(8, 35),
             }
         else:
-            # Gerçekçi karma dağılım: sağlıklı, orta ve kritik profiller
             secim = random.choices(["ok", "warn", "crit"], weights=[0.45, 0.25, 0.30], k=1)[0]
             if secim == "ok":
                 veriler = {
@@ -260,6 +259,19 @@ def inject_custom_css():
         <style>
         #MainMenu {visibility: hidden;}
         footer {visibility: hidden;}
+
+        /* Sol Menü Genişliği (Masaüstü — daraltma butonu ve mobil görünüm korunur) */
+        @media (min-width: 768px) {
+            section[data-testid="stSidebar"][aria-expanded="true"] {
+                min-width: 350px !important;
+                width: 350px !important;
+                max-width: 440px !important;
+            }
+            section[data-testid="stSidebar"][aria-expanded="true"] > div:first-child {
+                width: 350px !important;
+            }
+        }
+
         .block-container {
             padding-top: 1.4rem;
             padding-bottom: 2.2rem;
@@ -429,7 +441,6 @@ def sensor_status_badge(col: str, val: int):
         if val >= 1:
             return "Bekleyen Sektör", "pill-warn", "#D97706"
         return "Normal", "pill-ok", "#16A34A"
-    # smart_9_power_on_hours
     if val >= 30000:
         return "Yüksek Yaşlanma", "pill-warn", "#D97706"
     if val >= 18000:
@@ -777,7 +788,6 @@ class UIController:
 
         self._render_prediction_panel(scan["veriler"], scan["kaynak"], scan["result"])
 
-        # Tekil Tarama CSV İndirme
         ind = scan["result"]["individual"]
         export_row = {
             **scan["veriler"],
@@ -879,7 +889,6 @@ class UIController:
 
         st.markdown("<div style='height: 10px;'></div>", unsafe_allow_html=True)
 
-        # Karşılaştırma Tablosu
         table_rows = []
         for cfg in MODEL_REGISTRY:
             m = models_data.get(cfg["key"])
@@ -918,7 +927,6 @@ class UIController:
         df_comp = pd.DataFrame(table_rows)
         st.dataframe(df_comp, use_container_width=True, hide_index=True)
 
-        # Gruplu Plotly Performans Çubuk Grafiği
         metric_keys = [
             ("accuracy", "Accuracy"),
             ("precision", "Precision"),
@@ -959,7 +967,6 @@ class UIController:
         )
         st.plotly_chart(fig_comp, use_container_width=True)
 
-        # Alt İkili: Hata Matrisi + Öznitelik Önem Dağılımı
         c_cm, c_fi = st.columns(2, gap="large")
 
         with c_cm:
@@ -1047,7 +1054,6 @@ class UIController:
         df_hist = pd.DataFrame(history)
         st.dataframe(df_hist, use_container_width=True, hide_index=True)
 
-        # Oturum içi risk grafiği
         df_plot = df_hist.iloc[::-1].reset_index(drop=True)
         df_plot["Tarama"] = [f"#{i + 1} ({t})" for i, t in enumerate(df_plot["Zaman"])]
         fig_hist = go.Figure()
