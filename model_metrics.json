@@ -1,0 +1,112 @@
+{
+  "metadata": {
+    "dataset_source": "Backblaze Hard Drive Test Data — 2026 Q2 (data_Q2_2026.zip)",
+    "total_days_processed": 91,
+    "total_rows_scanned": 31968003,
+    "failure_count_total": 1501,
+    "healthy_count_sampled": 13509,
+    "total_dataset_size": 15010,
+    "features": [
+      "smart_5_reallocated_sectors",
+      "smart_9_power_on_hours",
+      "smart_187_uncorrectable_errors",
+      "smart_197_pending_sectors"
+    ],
+    "trained_at": "2026-11-27 14:29:54",
+    "train_samples": 12008,
+    "test_samples": 3002
+  },
+  "models": {
+    "random_forest": {
+      "display_name": "Random Forest",
+      "paradigm": "Bagging (Karar Ağacı Topluluğu)",
+      "model_file": "smart_rf_model.pkl",
+      "train_time_sec": 0.27,
+      "inference_time_ms": 26.95,
+      "feature_importances": {
+        "smart_5_reallocated_sectors": 34.21,
+        "smart_9_power_on_hours": 19.17,
+        "smart_187_uncorrectable_errors": 8.41,
+        "smart_197_pending_sectors": 38.22
+      },
+      "accuracy": 93.47,
+      "precision": 63.61,
+      "recall": 81.0,
+      "f1_score": 71.26,
+      "roc_auc": 91.89,
+      "fpr": 5.14,
+      "confusion_matrix": {
+        "tn": 2563,
+        "fp": 139,
+        "fn": 57,
+        "tp": 243
+      }
+    },
+    "extra_trees": {
+      "display_name": "Extra Trees",
+      "paradigm": "Rastgeleleştirilmiş Bagging",
+      "model_file": "smart_et_model.pkl",
+      "train_time_sec": 0.16,
+      "inference_time_ms": 27.84,
+      "feature_importances": {
+        "smart_5_reallocated_sectors": 43.89,
+        "smart_9_power_on_hours": 17.76,
+        "smart_187_uncorrectable_errors": 10.35,
+        "smart_197_pending_sectors": 28.0
+      },
+      "accuracy": 93.3,
+      "precision": 63.79,
+      "recall": 76.33,
+      "f1_score": 69.5,
+      "roc_auc": 90.69,
+      "fpr": 4.81,
+      "confusion_matrix": {
+        "tn": 2572,
+        "fp": 130,
+        "fn": 71,
+        "tp": 229
+      }
+    },
+    "catboost": {
+      "display_name": "CatBoost",
+      "paradigm": "Gradient Boosting (Simetrik Ağaçlar)",
+      "model_file": "smart_cb_model.cbm",
+      "train_time_sec": 1.55,
+      "inference_time_ms": 0.47,
+      "feature_importances": {
+        "smart_5_reallocated_sectors": 17.81,
+        "smart_9_power_on_hours": 28.96,
+        "smart_187_uncorrectable_errors": 10.72,
+        "smart_197_pending_sectors": 42.51
+      },
+      "accuracy": 94.1,
+      "precision": 66.67,
+      "recall": 82.0,
+      "f1_score": 73.54,
+      "roc_auc": 93.64,
+      "fpr": 4.55,
+      "confusion_matrix": {
+        "tn": 2579,
+        "fp": 123,
+        "fn": 54,
+        "tp": 246
+      }
+    }
+  },
+  "ensemble": {
+    "display_name": "3 Model Konsensüs (Soft Voting)",
+    "paradigm": "Hibrit Topluluk (RF + ET + CatBoost)",
+    "accuracy": 94.8,
+    "precision": 71.3,
+    "recall": 80.33,
+    "f1_score": 75.55,
+    "roc_auc": 92.84,
+    "fpr": 3.59,
+    "confusion_matrix": {
+      "tn": 2605,
+      "fp": 97,
+      "fn": 59,
+      "tp": 241
+    }
+  }
+}
