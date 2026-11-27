@@ -533,7 +533,7 @@ def build_model_bar_figure(result: dict):
 class UIController:
     def __init__(self):
         st.set_page_config(
-            page_title="DiskGuard — Çoklu Yapay Zeka SMART Disk Analizi",
+            page_title="DiskGuard — Çoklu Yapay Zeka SMART Verileri ile SSD/HDD Arıza Riskini Erken Tahmin Eden Sistem",
             page_icon="🛡️",
             layout="wide",
             initial_sidebar_state="expanded",
