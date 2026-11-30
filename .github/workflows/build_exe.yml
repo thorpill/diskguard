@@ -1,0 +1,61 @@
+name: Build DiskGuard EXE
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-windows-exe:
+    runs-on: windows-latest
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+
+      - name: Python 3.14 kur
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Bağımlılıkları kur
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pyinstaller joblib numpy pandas scikit-learn catboost
+
+      - name: smartctl.exe hazırla
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "smartctl.exe")) {
+            choco install smartmontools -y --no-progress
+            $found = @(
+              "C:\Program Files\smartmontools\bin\smartctl.exe",
+              "C:\Program Files (x86)\smartmontools\bin\smartctl.exe"
+            ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+            if ($found) {
+              Copy-Item $found -Destination ".\smartctl.exe" -Force
+              Write-Host "smartctl.exe kopyalandı: $found"
+            }
+          }
+
+      - name: DiskGuard.exe derle
+        shell: pwsh
+        run: |
+          $argsList = @(
+            "-m", "PyInstaller", "--onefile", "--name", "DiskGuard",
+            "--add-data", "smart_rf_model.pkl;.",
+            "--add-data", "smart_et_model.pkl;.",
+            "--add-data", "smart_cb_model.cbm;.",
+            "--hidden-import=sklearn.ensemble._forest",
+            "--hidden-import=sklearn.tree._utils",
+            "--hidden-import=sklearn.utils._typedefs",
+            "--collect-all", "catboost"
+          )
+          if (Test-Path "smartctl.exe") {
+            $argsList += @("--add-data", "smartctl.exe;.")
+          }
+          $argsList += "gercekclient.py"
+          & python @argsList
+
+      - name: DiskGuard.exe paketini çıktı al
+        uses: actions/upload-artifact@v4
+        with:
+          name: DiskGuard-Windows-EXE
+          path: dist/DiskGuard.exe
