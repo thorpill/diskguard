@@ -942,113 +942,64 @@ class UIController:
     # ------------------------------------------------------------------
     # SEKME 1: CANLI HİBRİT ANALİZ
     # ------------------------------------------------------------------
-    def _tab_fleet_analysis(self):
-        st.markdown("#### 🗂️ Toplu CSV Filo Analizi (Kurumsal Sunucu / Veri Merkezi Senaryosu)")
-        st.caption(
-            "Sınırsız sayıda diskin SMART değerlerini içeren bir CSV dosyasını yükleyerek (DiskGuard şablonu "
-            "veya doğrudan Backblaze `smart_*_raw` formatı) ya da tek tıkla hazır 12 disklik örnek filoyu "
-            "çalıştırarak tüm diskleri 3 model konsensüsüyle risk sırasına dizebilirsiniz. Veriler kalıcı "
-            "veritabanına yazılmaz, yalnızca bellek içi işlenir."
-        )
-
-        sample_df = generate_sample_fleet_df()
-        sample_csv = sample_df.to_csv(index=False).encode("utf-8-sig")
-
-        c1, c2, c3 = st.columns([1.4, 1.2, 1.4], vertical_alignment="bottom")
-        with c1:
-            if st.button("⚡ Hazır 12 Disklik Örnek Filoyu Analiz Et", type="primary", use_container_width=True):
-                st.session_state["fleet_df_result"] = self.predictor.predict_batch_dataframe(sample_df)
-                st.session_state["fleet_source"] = "Hazır Kurumsal Filo Örneği (12 Disk)"
-        with c2:
-            st.download_button(
-                "📥 Şablon CSV İndir",
-                data=sample_csv,
-                file_name="diskguard_filo_sablonu.csv",
-                mime="text/csv",
+    def _tab_live_analysis(self):
+        c_prof, c_btn = st.columns([1.4, 2.0], vertical_alignment="bottom")
+        with c_prof:
+            bulut_profil = st.selectbox(
+                "Bulut Fallback Simülasyon Profili (Yerel smartctl yoksa)",
+                ["Rastgele Gerçekçi", "Sağlıklı Disk", "Erken Yıpranma", "Kritik Arıza Riski"],
+                help="Yerel donanıma erişilemediğinde CloudMockCollector bu profili kullanır.",
+            )
+        with c_btn:
+            tara_basildi = st.button(
+                "🔍 Hibrit Taramayı Başlat (5 Sensör + 3 Model + XAI)",
+                type="primary",
                 use_container_width=True,
             )
-        with c3:
-            uploaded = st.file_uploader("Veya Kendi CSV Dosyanızı Yükleyin", type=["csv"], label_visibility="collapsed")
-            if uploaded is not None:
-                try:
-                    df_up = pd.read_csv(io.BytesIO(uploaded.getvalue()))
-                    valid_cols = set(FEATURE_COLS) | {
-                        "smart_5_raw", "smart_9_raw", "smart_187_raw", "smart_197_raw", "smart_198_raw"
-                    }
-                    if not valid_cols.intersection(df_up.columns):
-                        st.error(
-                            "CSV içinde geçerli SMART sütunları (`smart_5_reallocated_sectors` veya "
-                            "`smart_5_raw` vb.) bulunamadı."
-                        )
-                    else:
-                        st.session_state["fleet_df_result"] = self.predictor.predict_batch_dataframe(df_up)
-                        st.session_state["fleet_source"] = f"Yüklenen Dosya: {uploaded.name} ({len(df_up):,} Disk)"
-                except Exception as e:
-                    st.error(f"CSV okunamadı: {e}")
 
-        df_res = st.session_state.get("fleet_df_result")
-        if df_res is None:
+        if tara_basildi:
+            with st.spinner("SMART sensörleri okunuyor, 3 yapay zeka modeli ve XAI kök neden analizi çalıştırılıyor..."):
+                time.sleep(0.3)
+                collector = LocalSmartCollector()
+                veri, kaynak = collector.get_smart_data()
+
+                if not veri:
+                    mock_collector = CloudMockCollector()
+                    veri, kaynak = mock_collector.get_smart_data(profil=bulut_profil)
+
+                result = self.predictor.predict_all(veri)
+                st.session_state["last_scan"] = {
+                    "veriler": veri,
+                    "kaynak": kaynak,
+                    "result": result,
+                }
+                self._record_history(veri, kaynak, result)
+
+        scan = st.session_state.get("last_scan")
+        if scan is None:
             st.info(
-                "Başlamak için **Hazır 12 Disklik Örnek Filoyu Analiz Et** butonuna tıklayın veya "
-                "şablon / Backblaze formatında kendi CSV dosyanızı yükleyin."
+                "Yukarıdaki **Hibrit Taramayı Başlat** butonuna tıklayarak yerel donanım taramasını "
+                "(veya bulut ortamında otomatik simülasyon akışını) 3 yapay zeka modeli ve XAI açıklamasıyla başlatabilirsiniz."
             )
             return
 
-        st.markdown(f"**Analiz Kaynağı:** {st.session_state.get('fleet_source', '')}")
-        tot = len(df_res)
-        crit_n = int((df_res["Konsensüs (%)"] >= 50.0).sum())
-        warn_n = int(((df_res["Konsensüs (%)"] >= 30.0) & (df_res["Konsensüs (%)"] < 50.0)).sum())
-        ok_n = tot - crit_n - warn_n
+        self._render_prediction_panel(scan["veriler"], scan["kaynak"], scan["result"])
 
-        m1, m2, m3, m4 = st.columns(4)
-        m1.metric("Taranan Toplam Disk", f"{tot:,}".replace(",", "."))
-        m2.metric("Kritik / Yüksek Riskli", f"{crit_n:,}".replace(",", "."), "Acil Yedekleme" if crit_n else "Temiz", delta_color="inverse" if crit_n else "off")
-        m3.metric("Dikkat / İzleme", f"{warn_n:,}".replace(",", "."))
-        m4.metric("Sağlıklı Disk", f"{ok_n:,}".replace(",", "."))
-
-        # Büyük CSV'lerde grafik sıkışmasını önlemek için en riskli ilk 20 disk gösterilir
-        df_chart = df_res.head(20)
-        chart_title = (
-            f"Filo Disklerinin Ortak Konsensüs Risk Sıralaması — En Riskli İlk 20 / {tot:,} Disk (%)"
-            if tot > 20
-            else "Filo Disklerinin Ortak Konsensüs Risk Sıralaması (%)"
-        )
-        bar_colors = [
-            "#DC2626" if r >= 70.0 else ("#EA580C" if r >= 50.0 else ("#D97706" if r >= 30.0 else "#16A34A"))
-            for r in df_chart["Konsensüs (%)"]
-        ]
-        fig_fleet = go.Figure(
-            go.Bar(
-                x=df_chart["Konsensüs (%)"],
-                y=df_chart["Disk Kimliği"],
-                orientation="h",
-                marker_color=bar_colors,
-                text=[f"%{r:.1f}" for r in df_chart["Konsensüs (%)"]],
-                textposition="outside",
-            )
-        )
-        fig_fleet.add_vline(x=50, line_dash="dash", line_color="#DC2626", annotation_text="Eşik (%50)")
-        fig_fleet.update_layout(
-            title=chart_title,
-            xaxis=dict(range=[0, 112], title="Ortak Risk (%)"),
-            yaxis=dict(autorange="reversed"),
-            height=max(320, min(620, 34 * len(df_chart) + 80)),
-            margin=dict(l=20, r=30, t=45, b=20),
-            paper_bgcolor="rgba(0,0,0,0)",
-            plot_bgcolor="rgba(248,250,252,0.7)",
-        )
-        st.plotly_chart(fig_fleet, use_container_width=True)
-
-        if tot > 20:
-            st.caption(f"ℹ️ Grafikte en riskli ilk 20 disk gösterilmektedir. Aşağıdaki tabloda ve indirilen CSV'de tüm {tot:,} disk yer alır.")
-
-        st.dataframe(df_res, use_container_width=True, hide_index=True)
-
-        fleet_csv = df_res.to_csv(index=False).encode("utf-8-sig")
+        ind = scan["result"]["individual"]
+        export_row = {
+            **scan["veriler"],
+            "veri_kaynagi": scan["kaynak"],
+            "rf_risk_pct": ind.get("random_forest", {}).get("risk_pct"),
+            "extra_trees_risk_pct": ind.get("extra_trees", {}).get("risk_pct"),
+            "catboost_risk_pct": ind.get("catboost", {}).get("risk_pct"),
+            "konsensus_risk_pct": scan["result"]["ensemble_risk"],
+            "karar": "KRITIK_RISK" if scan["result"]["ensemble_pred"] == 1 else "SAGLIKLI",
+        }
+        csv_bytes = pd.DataFrame([export_row]).to_csv(index=False).encode("utf-8-sig")
         st.download_button(
-            "📥 Tüm Filo Analiz Sonuçlarını CSV İndir (diskguard_filo_raporu.csv)",
-            data=fleet_csv,
-            file_name="diskguard_filo_raporu.csv",
+            "📄 Bu Analizi CSV Raporu Olarak İndir (rapor.csv)",
+            data=csv_bytes,
+            file_name="rapor.csv",
             mime="text/csv",
             use_container_width=True,
         )
@@ -1242,7 +1193,7 @@ class UIController:
         )
         st.plotly_chart(fig_comp, use_container_width=True)
 
-        # İnteraktif ROC ve Precision-Recall Eğrileri (Temiz Alt Boşluk & Çakışmasız Lejant)
+        # İnteraktif ROC ve Precision-Recall Eğrileri
         short_legend = {
             "Random Forest": "RF",
             "Extra Trees": "Extra Trees",
@@ -1417,9 +1368,10 @@ class UIController:
     def _tab_fleet_analysis(self):
         st.markdown("#### 🗂️ Toplu CSV Filo Analizi (Kurumsal Sunucu / Veri Merkezi Senaryosu)")
         st.caption(
-            "Birden fazla diskin SMART değerlerini içeren bir CSV dosyasını yükleyerek (veya tek tıkla "
-            "hazır 12 disklik kurumsal filo örneğini çalıştırarak) tüm diskleri 3 model konsensüsüyle "
-            "risk sırasına dizebilirsiniz. Veriler kalıcı veritabanına yazılmaz, yalnızca bellek içi işlenir."
+            "Sınırsız sayıda diskin SMART değerlerini içeren bir CSV dosyasını yükleyerek (DiskGuard şablonu "
+            "veya doğrudan Backblaze `smart_*_raw` formatı) ya da tek tıkla hazır 12 disklik örnek filoyu "
+            "çalıştırarak tüm diskleri 3 model konsensüsüyle risk sırasına dizebilirsiniz. Veriler kalıcı "
+            "veritabanına yazılmaz, yalnızca bellek içi işlenir."
         )
 
         sample_df = generate_sample_fleet_df()
@@ -1443,18 +1395,26 @@ class UIController:
             if uploaded is not None:
                 try:
                     df_up = pd.read_csv(io.BytesIO(uploaded.getvalue()))
-                    present = [c for c in FEATURE_COLS if c in df_up.columns]
-                    if not present:
-                        st.error("CSV içinde geçerli SMART sütun adları (`smart_5_reallocated_sectors` vb.) bulunamadı.")
+                    valid_cols = set(FEATURE_COLS) | {
+                        "smart_5_raw", "smart_9_raw", "smart_187_raw", "smart_197_raw", "smart_198_raw"
+                    }
+                    if not valid_cols.intersection(df_up.columns):
+                        st.error(
+                            "CSV içinde geçerli SMART sütunları (`smart_5_reallocated_sectors` veya "
+                            "`smart_5_raw` vb.) bulunamadı."
+                        )
                     else:
                         st.session_state["fleet_df_result"] = self.predictor.predict_batch_dataframe(df_up)
-                        st.session_state["fleet_source"] = f"Yüklenen Dosya: {uploaded.name} ({len(df_up)} Disk)"
+                        st.session_state["fleet_source"] = f"Yüklenen Dosya: {uploaded.name} ({len(df_up):,} Disk)"
                 except Exception as e:
                     st.error(f"CSV okunamadı: {e}")
 
         df_res = st.session_state.get("fleet_df_result")
         if df_res is None:
-            st.info("Başlamak için **Hazır 12 Disklik Örnek Filoyu Analiz Et** butonuna tıklayın veya şablon formatında kendi CSV dosyanızı yükleyin.")
+            st.info(
+                "Başlamak için **Hazır 12 Disklik Örnek Filoyu Analiz Et** butonuna tıklayın veya "
+                "şablon / Backblaze formatında kendi CSV dosyanızı yükleyin."
+            )
             return
 
         st.markdown(f"**Analiz Kaynağı:** {st.session_state.get('fleet_source', '')}")
@@ -1464,43 +1424,51 @@ class UIController:
         ok_n = tot - crit_n - warn_n
 
         m1, m2, m3, m4 = st.columns(4)
-        m1.metric("Taranan Toplam Disk", f"{tot}")
-        m2.metric("Kritik / Yüksek Riskli", f"{crit_n}", "Acil Yedekleme" if crit_n else "Temiz", delta_color="inverse" if crit_n else "off")
-        m3.metric("Dikkat / İzleme", f"{warn_n}")
-        m4.metric("Sağlıklı Disk", f"{ok_n}")
+        m1.metric("Taranan Toplam Disk", f"{tot:,}".replace(",", "."))
+        m2.metric("Kritik / Yüksek Riskli", f"{crit_n:,}".replace(",", "."), "Acil Yedekleme" if crit_n else "Temiz", delta_color="inverse" if crit_n else "off")
+        m3.metric("Dikkat / İzleme", f"{warn_n:,}".replace(",", "."))
+        m4.metric("Sağlıklı Disk", f"{ok_n:,}".replace(",", "."))
 
-        # Filo Risk Sıralama Grafiği
+        df_chart = df_res.head(20)
+        chart_title = (
+            f"Filo Disklerinin Ortak Konsensüs Risk Sıralaması — En Riskli İlk 20 / {tot:,} Disk (%)"
+            if tot > 20
+            else "Filo Disklerinin Ortak Konsensüs Risk Sıralaması (%)"
+        )
         bar_colors = [
             "#DC2626" if r >= 70.0 else ("#EA580C" if r >= 50.0 else ("#D97706" if r >= 30.0 else "#16A34A"))
-            for r in df_res["Konsensüs (%)"]
+            for r in df_chart["Konsensüs (%)"]
         ]
         fig_fleet = go.Figure(
             go.Bar(
-                x=df_res["Konsensüs (%)"],
-                y=df_res["Disk Kimliği"],
+                x=df_chart["Konsensüs (%)"],
+                y=df_chart["Disk Kimliği"],
                 orientation="h",
                 marker_color=bar_colors,
-                text=[f"%{r:.1f}" for r in df_res["Konsensüs (%)"]],
+                text=[f"%{r:.1f}" for r in df_chart["Konsensüs (%)"]],
                 textposition="outside",
             )
         )
         fig_fleet.add_vline(x=50, line_dash="dash", line_color="#DC2626", annotation_text="Eşik (%50)")
         fig_fleet.update_layout(
-            title="Filo Disklerinin Ortak Konsensüs Risk Sıralaması (%)",
+            title=chart_title,
             xaxis=dict(range=[0, 112], title="Ortak Risk (%)"),
             yaxis=dict(autorange="reversed"),
-            height=max(320, min(560, 42 * tot)),
+            height=max(320, min(620, 34 * len(df_chart) + 80)),
             margin=dict(l=20, r=30, t=45, b=20),
             paper_bgcolor="rgba(0,0,0,0)",
             plot_bgcolor="rgba(248,250,252,0.7)",
         )
         st.plotly_chart(fig_fleet, use_container_width=True)
 
+        if tot > 20:
+            st.caption(f"ℹ️ Grafikte en riskli ilk 20 disk gösterilmektedir. Aşağıdaki tabloda ve indirilen CSV'de tüm {tot:,} disk yer alır.")
+
         st.dataframe(df_res, use_container_width=True, hide_index=True)
 
         fleet_csv = df_res.to_csv(index=False).encode("utf-8-sig")
         st.download_button(
-            "📥 Filo Analiz Sonuçlarını CSV İndir (diskguard_filo_raporu.csv)",
+            "📥 Tüm Filo Analiz Sonuçlarını CSV İndir (diskguard_filo_raporu.csv)",
             data=fleet_csv,
             file_name="diskguard_filo_raporu.csv",
             mime="text/csv",
