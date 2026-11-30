@@ -6,7 +6,7 @@
 ![Dataset](https://img.shields.io/badge/Dataset-Backblaze%206%20Quarters%20(179.96M%20Rows)-2563EB)
 ![Leakage](https://img.shields.io/badge/Data%20Leakage-0%20Shared%20Disks%20(Group%20CV)-16A34A)
 
-**T.C. Hoca Ahmet Yesevi Uluslararası Türk-Kazak Üniversitesi** — Bilgisayar Mühendisliği  
+**Hoca Ahmet Yesevi Uluslararası Türk-Kazak Üniversitesi** — Bilgisayar Mühendisliği  
 **Ders:** TBML-403-01 Proje-I | **Hazırlayan:** Mehmet Yasin YÜKSEL | **Danışman:** Doç. Dr. Mevlüt ERSOY  
 **Canlı Web Paneli:** [https://diskguard.streamlit.app/](https://diskguard.streamlit.app/)
 
