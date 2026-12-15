@@ -1,5 +1,5 @@
 [server]
-maxUploadSize = 20
+maxUploadSize = 5
 [theme]
 primaryColor = "#0F766E"
 backgroundColor = "#F8FAFC"
