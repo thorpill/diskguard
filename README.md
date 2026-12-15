@@ -17,7 +17,7 @@
 **DiskGuard**, ATA/SATA ve SAS depolama birimlerinden (HDD/SSD) elde edilen **5 çekirdek SMART sensörünü** (**SMART 5, SMART 9, SMART 187, SMART 197, SMART 198**) üç farklı topluluk öğrenmesi algoritmasıyla eşzamanlı analiz ederek yaklaşan donanım arızalarını veri kaybı yaşanmadan önce tahmin eden, **durumsuz (*stateless*) ve bellek içi (*in-memory*)** çalışan hibrit bir karar destek sistemidir.
 
 * **Yerel Çevrimdışı İstemci (`gercekclient.py` → `DiskGuard.exe`):** GitHub Actions CI/CD (`.github/workflows/build_exe.yml`) üzerinden PyInstaller `--onefile` ile temiz Windows ortamında derlenir. Birincil olarak gömülü `smartctl.exe`, yedek olarak Windows yerleşik WMI/PowerShell katmanını kullanır. Sıfır ağ trafiğiyle (*air-gapped*) 3 yapay zeka modelini çevrimdışı çalıştırır.
-* **Bulut Web Paneli (`app.py`):** Python `abc.ABC` (OOP/SOLID) mimarisiyle geliştirilmiştir. Yerel donanım erişimi olmayan bulut ortamlarında çökmeden `CloudMockCollector` moduna geçer; **5 sekmeli** arayüzüyle canlı hibrit analiz, etkileşimli *What-If* simülatörü, **XAI kök neden katkı grafiği**, **interaktif ROC/PR eğrileri**, **sınırsız Toplu CSV Filo Analizi** ve oturum geçmişi/CSV dışa aktarımı sunar.
+* **Bulut Web Paneli (`app.py`):** Python `abc.ABC` (OOP/SOLID) mimarisiyle geliştirilmiştir. Yerel donanım erişimi olmayan bulut ortamlarında çökmeden `CloudMockCollector` moduna geçer; **5 sekmeli** arayüzüyle canlı hibrit analiz, etkileşimli *What-If* simülatörü, **XAI kök neden katkı grafiği**, **interaktif ROC/PR eğrileri**, **Toplu CSV Filo Analizi (5 MB / 10.000 disk ve OWASP CSV enjeksiyon korumalı)** ve oturum geçmişi/CSV dışa aktarımı sunar.
 
 ---
 
