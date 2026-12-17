@@ -470,7 +470,10 @@ def inject_custom_css():
             border-radius: 12px;
             padding: 0.85rem 0.9rem;
             box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
-            height: 100%;
+            height: 160px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
         }
         .sensor-id {
             font-size: 0.71rem;
@@ -478,17 +481,26 @@ def inject_custom_css():
             text-transform: uppercase;
             letter-spacing: 0.03em;
             color: #64748B;
+            line-height: 1.25;
+            min-height: 2.5em;
         }
         .sensor-val {
-            font-size: 1.5rem;
+            font-size: 1.45rem;
             font-weight: 800;
             color: #0F172A;
             margin: 0.16rem 0;
+            line-height: 1.2;
+            white-space: nowrap;
         }
         .sensor-desc {
             font-size: 0.77rem;
             color: #475569;
             margin-bottom: 0.32rem;
+            line-height: 1.25;
+        }
+        .sensor-card .pill {
+            margin-top: auto;
+            align-self: flex-start;
         }
         .pill {
             display: inline-block;
