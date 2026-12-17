@@ -1444,7 +1444,7 @@ class UIController:
 
         c1, c2, c3 = st.columns(3, vertical_alignment="top")
         with c1:
-            if st.button("⚡ Hazır 12 Disklik Örnek Filoyu Analiz Et", type="primary", use_container_width=True):
+            if st.button("⚡ 12 Disklik Örnek Filoyu Analiz Et", type="primary", use_container_width=True):
                 st.session_state["fleet_df_result"] = self.predictor.predict_batch_dataframe(sample_df)
                 st.session_state["fleet_source"] = "Hazır Kurumsal Filo Örneği (12 Disk)"
                 st.session_state["fleet_upload_error"] = None
