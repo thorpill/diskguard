@@ -566,6 +566,38 @@ def inject_custom_css():
             color: #FFFFFF !important;
             border-color: #1B365D !important;
         }
+        /* Toplu CSV yükleme alanını standart buton boyutuna eşitle */
+        div[data-testid="stFileUploader"] section[data-testid="stFileUploaderDropzone"] {
+            padding: 0 !important;
+            min-height: 0 !important;
+            border: none !important;
+            background: transparent !important;
+        }
+        div[data-testid="stFileUploaderDropzoneInstructions"] {
+            display: none !important;
+        }
+        section[data-testid="stFileUploaderDropzone"] > span,
+        section[data-testid="stFileUploaderDropzone"] > div:has(button),
+        section[data-testid="stFileUploaderDropzone"] button {
+            width: 100% !important;
+        }
+        section[data-testid="stFileUploaderDropzone"] button {
+            min-height: 2.6rem !important;
+            height: 2.6rem !important;
+            font-size: 0 !important;
+        }
+        section[data-testid="stFileUploaderDropzone"] button * {
+            display: none !important;
+        }
+        section[data-testid="stFileUploaderDropzone"] button::after {
+            content: "📤 CSV Dosyası Yükle";
+            font-size: 0.95rem !important;
+            font-weight: 500;
+        }
+        div[data-testid="stButton"] button,
+        div[data-testid="stDownloadButton"] button {
+            min-height: 2.6rem !important;
+        }
         </style>
         """,
         unsafe_allow_html=True,
@@ -1410,7 +1442,7 @@ class UIController:
         sample_df = generate_sample_fleet_df()
         sample_csv = sample_df.to_csv(index=False).encode("utf-8-sig")
 
-        c1, c2, c3 = st.columns([1.4, 1.2, 1.4], vertical_alignment="bottom")
+        c1, c2, c3 = st.columns(3, vertical_alignment="top")
         with c1:
             if st.button("⚡ Hazır 12 Disklik Örnek Filoyu Analiz Et", type="primary", use_container_width=True):
                 st.session_state["fleet_df_result"] = self.predictor.predict_batch_dataframe(sample_df)
